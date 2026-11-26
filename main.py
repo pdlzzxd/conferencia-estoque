@@ -127,7 +127,6 @@ def exibir_resumo(divergencias):
 def exportar_divergencias(caminho_arquivo, divergencias):
     """Grava as divergências em um novo arquivo CSV."""
     if not divergencias:
-        print("Nenhuma divergência para exportar.")
         return
 
     colunas = ['codigo', 'tipo', 'esperado', 'encontrado']
@@ -135,19 +134,46 @@ def exportar_divergencias(caminho_arquivo, divergencias):
     try:
         with open(caminho_arquivo, mode='w', newline='', encoding='utf-8') as arquivo:
             escritor = csv.DictWriter(arquivo, fieldnames=colunas)
-            escritor.writeheader()  # Escreve a primeira linha (cabeçalho)
-            escritor.writerows(divergencias)  # Escreve todas as linhas de divergência
+            escritor.writeheader()
+            escritor.writerows(divergencias)
         print(f"\n-> Arquivo '{caminho_arquivo}' gerado com sucesso!")
     except Exception as erro:
         print(f"Erro ao exportar o arquivo: {erro}")
 
-# Teste das novas funções
-if __name__ == '__main__':
-    # Dados de teste para validar a exibição e exportação
-    divergencias_teste = [
-        {'codigo': 'P001', 'tipo': 'Quantidade diferente', 'esperado': '50', 'encontrado': '45'},
-        {'codigo': 'P002', 'tipo': 'Localização diferente', 'esperado': 'A-01-02', 'encontrado': 'B-99-99'}
-    ]
+def main():
+    """Função principal que orquestra a execução do programa."""
+    arquivo_estoque = 'estoque.csv'
+    arquivo_divergencias = 'divergencias.csv'
     
-    exibir_resumo(divergencias_teste)
-    exportar_divergencias('divergencias.csv', divergencias_teste)
+    print("=" * 50)
+    print("     SISTEMA DE CONFERÊNCIA DE ESTOQUE (WMS)     ")
+    print("=" * 50)
+    
+    # 1. Carrega dados do sistema
+    estoque_esperado = carregar_estoque(arquivo_estoque)
+    if estoque_esperado is None:
+        print("Execução interrompida: base de dados não encontrada.")
+        return
+        
+    print(f"-> Base de dados carregada com {len(estoque_esperado)} produtos cadastrados.")
+    
+    # 2. Coleta contagem do usuário
+    itens_contados = coletar_contagem()
+    if not itens_contados:
+        print("\nNenhum produto foi conferido. Programa finalizado.")
+        return
+        
+    # 3. Compara estoque com a contagem física
+    divergencias = comparar_estoque(estoque_esperado, itens_contados)
+    
+    # 4. Mostra o relatório no terminal
+    exibir_resumo(divergencias)
+    
+    # 5. Exporta divergências para arquivo CSV
+    exportar_divergencias(arquivo_divergencias, divergencias)
+    
+    print("\nProcesso de conferência concluído com sucesso!")
+
+# Ponto de entrada do programa
+if __name__ == '__main__':
+    main()

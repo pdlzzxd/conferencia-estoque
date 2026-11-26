@@ -64,8 +64,64 @@ def coletar_contagem():
         
     return itens_contados
 
-# Teste da nova função
+def comparar_estoque(estoque_esperado, itens_contados):
+    """Compara a contagem física com o estoque esperado e identifica divergências."""
+    divergencias = []
+    
+    for item in itens_contados:
+        codigo = item['codigo']
+        loc_contada = item['localizacao']
+        qtd_contada = item['quantidade']
+        
+        # Divergência 1: Código não cadastrado no sistema
+        if codigo not in estoque_esperado:
+            divergencias.append({
+                'codigo': codigo,
+                'tipo': 'Código não cadastrado',
+                'esperado': 'Não consta no sistema',
+                'encontrado': f"Loc: {loc_contada} | Qtd: {qtd_contada}"
+            })
+            continue  # Passa para o próximo item, pois não temos como comparar o resto
+            
+        # Dados que o sistema esperava encontrar
+        esperado = estoque_esperado[codigo]
+        
+        # Divergência 2: Localização física diferente da esperada
+        if loc_contada != esperado['localizacao']:
+            divergencias.append({
+                'codigo': codigo,
+                'tipo': 'Localização diferente',
+                'esperado': esperado['localizacao'],
+                'encontrado': loc_contada
+            })
+            
+        # Divergência 3: Quantidade contada diferente da esperada
+        if qtd_contada != esperado['quantidade']:
+            divergencias.append({
+                'codigo': codigo,
+                'tipo': 'Quantidade diferente',
+                'esperado': str(esperado['quantidade']),
+                'encontrado': str(qtd_contada)
+            })
+            
+    return divergencias
+
+# Teste automático da comparação
 if __name__ == '__main__':
-    contagem = coletar_contagem()
-    print("\nResumo da contagem coletada:")
-    print(contagem)
+    # Carregamos o estoque real
+    estoque = carregar_estoque('estoque.csv')
+    
+    # Criamos 3 itens fictícios para testar os 3 tipos de divergência:
+    # 1. P001 com quantidade errada (esperado: 50, contamos: 45)
+    # 2. P002 com localização errada (esperado: A-01-02, contamos: B-99-99)
+    # 3. P999 que nem existe no estoque
+    teste_itens = [
+        {'codigo': 'P001', 'localizacao': 'A-01-01', 'quantidade': 45},
+        {'codigo': 'P002', 'localizacao': 'B-99-99', 'quantidade': 30},
+        {'codigo': 'P999', 'localizacao': 'X-00-00', 'quantidade': 10}
+    ]
+    
+    resultado = comparar_estoque(estoque, teste_itens)
+    print("\nDivergências encontradas no teste:")
+    for d in resultado:
+        print(d)

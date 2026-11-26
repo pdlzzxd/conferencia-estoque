@@ -81,9 +81,8 @@ def comparar_estoque(estoque_esperado, itens_contados):
                 'esperado': 'Não consta no sistema',
                 'encontrado': f"Loc: {loc_contada} | Qtd: {qtd_contada}"
             })
-            continue  # Passa para o próximo item, pois não temos como comparar o resto
+            continue
             
-        # Dados que o sistema esperava encontrar
         esperado = estoque_esperado[codigo]
         
         # Divergência 2: Localização física diferente da esperada
@@ -106,22 +105,49 @@ def comparar_estoque(estoque_esperado, itens_contados):
             
     return divergencias
 
-# Teste automático da comparação
-if __name__ == '__main__':
-    # Carregamos o estoque real
-    estoque = carregar_estoque('estoque.csv')
+def exibir_resumo(divergencias):
+    """Exibe no terminal o resumo das divergências encontradas."""
+    print("\n" + "=" * 50)
+    print("        RELATÓRIO DE CONFERÊNCIA DE ESTOQUE        ")
+    print("=" * 50)
     
-    # Criamos 3 itens fictícios para testar os 3 tipos de divergência:
-    # 1. P001 com quantidade errada (esperado: 50, contamos: 45)
-    # 2. P002 com localização errada (esperado: A-01-02, contamos: B-99-99)
-    # 3. P999 que nem existe no estoque
-    teste_itens = [
-        {'codigo': 'P001', 'localizacao': 'A-01-01', 'quantidade': 45},
-        {'codigo': 'P002', 'localizacao': 'B-99-99', 'quantidade': 30},
-        {'codigo': 'P999', 'localizacao': 'X-00-00', 'quantidade': 10}
+    if not divergencias:
+        print("\nParabéns! Nenhuma divergência encontrada.")
+        print("O estoque físico está 100% alinhado com o sistema.\n")
+        return
+
+    print(f"\nForam encontradas {len(divergencias)} divergência(s):\n")
+    for i, d in enumerate(divergencias, start=1):
+        print(f"[{i}] Código: {d['codigo']}")
+        print(f"    Tipo:       {d['tipo']}")
+        print(f"    Esperado:   {d['esperado']}")
+        print(f"    Encontrado: {d['encontrado']}")
+        print("-" * 50)
+
+def exportar_divergencias(caminho_arquivo, divergencias):
+    """Grava as divergências em um novo arquivo CSV."""
+    if not divergencias:
+        print("Nenhuma divergência para exportar.")
+        return
+
+    colunas = ['codigo', 'tipo', 'esperado', 'encontrado']
+    
+    try:
+        with open(caminho_arquivo, mode='w', newline='', encoding='utf-8') as arquivo:
+            escritor = csv.DictWriter(arquivo, fieldnames=colunas)
+            escritor.writeheader()  # Escreve a primeira linha (cabeçalho)
+            escritor.writerows(divergencias)  # Escreve todas as linhas de divergência
+        print(f"\n-> Arquivo '{caminho_arquivo}' gerado com sucesso!")
+    except Exception as erro:
+        print(f"Erro ao exportar o arquivo: {erro}")
+
+# Teste das novas funções
+if __name__ == '__main__':
+    # Dados de teste para validar a exibição e exportação
+    divergencias_teste = [
+        {'codigo': 'P001', 'tipo': 'Quantidade diferente', 'esperado': '50', 'encontrado': '45'},
+        {'codigo': 'P002', 'tipo': 'Localização diferente', 'esperado': 'A-01-02', 'encontrado': 'B-99-99'}
     ]
     
-    resultado = comparar_estoque(estoque, teste_itens)
-    print("\nDivergências encontradas no teste:")
-    for d in resultado:
-        print(d)
+    exibir_resumo(divergencias_teste)
+    exportar_divergencias('divergencias.csv', divergencias_teste)
